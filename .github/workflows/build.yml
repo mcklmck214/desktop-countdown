@@ -60,6 +60,7 @@ jobs:
 
       - name: Build
         run: |
+          set -o pipefail
           python3 -m PyInstaller --noconfirm --clean --onefile --windowed \
             --name wmxgj_Beta0_8-linux-x86_64 \
             --hidden-import pystray._xorg \
