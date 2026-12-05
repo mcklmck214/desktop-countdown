@@ -9,7 +9,7 @@ pyinstaller/
 /Minecraft/
 /.minecraft/
 /PCL/
-/Plain Craft Launcher 2.exe
-/geek.exe
+/toolbox/Plain Craft Launcher 2.exe
+/toolbox/geek.exe
 portable.txt
 /此为发布文件夹，无需传入Github/

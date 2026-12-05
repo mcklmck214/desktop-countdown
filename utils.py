@@ -5,12 +5,13 @@
 路径定位、日期解析、剩余天数计算、开机自启动。
 """
 
+import atexit
 import logging
 import os
 import re
+import subprocess
 import sys
 from datetime import date, datetime, timedelta
-from logging.handlers import RotatingFileHandler
 
 
 def home_dir():
@@ -46,6 +47,62 @@ def _launch_command():
 
 def today():
     return datetime.now().date()
+
+
+def list_running_processes():
+    """返回当前运行的进程名集合（小写，纯标准库实现，跨平台）。"""
+    names = set()
+    try:
+        if sys.platform.startswith("win"):
+            # Windows: tasklist /nh /fo csv，输出为 gbk 编码
+            out = subprocess.run(
+                ["tasklist", "/nh", "/fo", "csv"],
+                capture_output=True, creationflags=0x08000000,
+            ).stdout
+            text = out.decode("gbk", errors="ignore")
+            for line in text.splitlines():
+                line = line.strip()
+                if not line or line.startswith('"') is False:
+                    continue
+                # CSV 第一列是进程名，带引号
+                parts = line.split('","')
+                if parts:
+                    name = parts[0].lstrip('"').rstrip('"')
+                    if name:
+                        names.add(name.lower())
+        else:
+            # Linux / macOS: 遍历 /proc 或 ps
+            if os.path.isdir("/proc"):
+                for entry in os.listdir("/proc"):
+                    if not entry.isdigit():
+                        continue
+                    try:
+                        with open(os.path.join("/proc", entry, "comm"), "r") as f:
+                            comm = f.read().strip()
+                        if comm:
+                            names.add(comm.lower())
+                    except OSError:
+                        continue
+            else:
+                out = subprocess.run(
+                    ["ps", "-eo", "comm="], capture_output=True, text=True,
+                ).stdout
+                for line in out.splitlines():
+                    comm = line.strip()
+                    if comm:
+                        names.add(comm.lower())
+    except Exception:
+        pass
+    return names
+
+
+def any_process_running(app_names):
+    """app_names 为进程名列表（大小写不敏感），任一在运行返回 True。"""
+    if not app_names:
+        return False
+    running = list_running_processes()
+    targets = {n.lower() for n in app_names if n}
+    return bool(running & targets)
 
 
 # --------------------------------------------------------------------------- #
@@ -238,21 +295,29 @@ def _x11_workarea():
         return None
 
 
+def work_area_for(x, y, w, h, fallback=None):
+    """返回距窗口中心最近显示器的工作区 (left, top, right, bottom)。
+
+    非 Windows / 无 X11 信息时退回 fallback 指定的主屏尺寸。
+    """
+    area = monitor_work_area(x + w // 2, y + h // 2) or monitor_work_area(x, y)
+    if area is None:
+        area = _x11_workarea()
+    if area is None and fallback:
+        sw, sh = fallback
+        area = (0, 0, sw, sh)
+    return area
+
+
 def clamp_to_work_area(x, y, w, h, fallback=None):
     """把窗口位置钳制到所在显示器的工作区内，支持副屏负坐标。
 
     Linux 优先使用 _NET_WORKAREA（扣除面板），fallback 为主屏尺寸 (sw, sh)，
     仅在拿不到显示器信息时使用。
     """
-    area = monitor_work_area(x + w // 2, y + h // 2) or monitor_work_area(x, y)
+    area = work_area_for(x, y, w, h, fallback)
     if area is None:
-        area = _x11_workarea()
-    if area is None:
-        if fallback:
-            sw, sh = fallback
-            area = (0, 0, sw, sh)
-        else:
-            return (max(0, int(x)), max(0, int(y)))
+        return (max(0, int(x)), max(0, int(y)))
     left, top, right, bottom = area
     max_x = max(left, right - w)
     max_y = max(top, bottom - h)
@@ -333,10 +398,82 @@ def set_auto_start(enable):
 
 
 # --------------------------------------------------------------------------- #
-# 日志（Beta 0.5 新增）
+# 日志（Beta 0.9：每次运行单独文件，含启动与退出信息）
 # --------------------------------------------------------------------------- #
 LOG = logging.getLogger("wmxgj")
-LOG_NAME = "wmxgj.log"
+LOG_PATH = ""
+
+_LEVEL_CN = {
+    logging.DEBUG: "调试",
+    logging.INFO: "信息",
+    logging.WARNING: "警告",
+    logging.ERROR: "错误",
+    logging.CRITICAL: "严重",
+}
+_EXIT_MARK = "退出原因："
+_LOG_CLOSED = False
+_UNCAUGHT = False
+_ATEXIT_REGISTERED = False
+
+
+class _DialogLogFormatter(logging.Formatter):
+    """把级别输出成 [WARNING] 警告 的中英组合。"""
+
+    def format(self, record):
+        record.level_cn = _LEVEL_CN.get(record.levelno, record.levelname)
+        return super().format(record)
+
+
+def _append_footer(path, ended, reason):
+    """在日志末尾追加退出日期、时间与原因。"""
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("=" * 60 + "\n")
+            f.write("退出日期：%s\n" % ended.strftime("%Y-%m-%d"))
+            f.write("退出时间：%s\n" % ended.strftime("%H:%M:%S"))
+            f.write("退出原因：%s\n" % reason)
+            f.write("=" * 60 + "\n")
+        return True
+    except OSError:
+        return False
+
+
+def _finalize_previous_log(log_dir, current_path):
+    """上次运行若没有正常写入退出信息（被杀 / 关机 / 崩溃），
+    在下次启动时按文件最后修改时间补记，保证每份日志都有结尾。"""
+    try:
+        names = [n for n in os.listdir(log_dir)
+                 if n.startswith("dialog_") and n.endswith("_wmxgj.log")]
+    except OSError:
+        return
+    candidates = []
+    for name in names:
+        path = os.path.join(log_dir, name)
+        if os.path.abspath(path) == os.path.abspath(current_path):
+            continue
+        try:
+            candidates.append((os.path.getmtime(path), path))
+        except OSError:
+            pass
+    if not candidates:
+        return
+    _, prev = max(candidates)
+    try:
+        with open(prev, "r", encoding="utf-8", errors="ignore") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 4096))
+            tail = f.read()
+    except OSError:
+        return
+    if _EXIT_MARK in tail:
+        return
+    try:
+        ended = datetime.fromtimestamp(os.path.getmtime(prev))
+    except (OSError, ValueError):
+        ended = datetime.now()
+    _append_footer(prev, ended,
+                   "未正常退出（可能被强制结束、电脑关机或异常崩溃）")
 
 
 def _log_callback_exception(self, exc, val, tb):
@@ -345,24 +482,82 @@ def _log_callback_exception(self, exc, val, tb):
 
 
 def _log_excepthook(t, v, tb):
-    """主线程未捕获异常 → 记入日志。"""
+    """主线程未捕获异常 → 记入日志，进程结束原因标记为异常。"""
+    global _UNCAUGHT
+    _UNCAUGHT = True
     LOG.error("未捕获异常: %s", v, exc_info=(t, v, tb))
 
 
-def setup_logging(log_dir):
-    """初始化日志：log_dir/wmxgj.log，512KB 滚动保留 2 份，接管未捕获异常。"""
-    LOG.setLevel(logging.INFO)
+def _atexit_shutdown():
+    """解释器正常收尾但没走 quit_app 时的兜底（如被系统结束）。"""
+    if _UNCAUGHT:
+        shutdown_logging("程序异常退出（未捕获异常）")
+    else:
+        shutdown_logging("程序结束（未记录到退出命令，可能被强制结束或电脑关机）")
+
+
+def get_log_path():
+    """返回本次运行的日志文件路径（未初始化时为空字符串）。"""
+    return LOG_PATH
+
+
+def shutdown_logging(reason="程序退出"):
+    """写入退出信息并关闭日志文件；重复调用只生效一次。"""
+    global _LOG_CLOSED
+    if _LOG_CLOSED:
+        return
+    _LOG_CLOSED = True
+    if not LOG_PATH:
+        return
+    for handler in list(LOG.handlers):
+        try:
+            handler.flush()
+        except Exception:
+            pass
+    _append_footer(LOG_PATH, datetime.now(), reason)
+    for handler in list(LOG.handlers):
+        try:
+            handler.close()
+        except Exception:
+            pass
+        LOG.removeHandler(handler)
+
+
+def setup_logging(log_dir, version=""):
+    """初始化日志：log_dir/dialog_日期_时间_wmxgj.log，单次运行单文件。"""
+    global LOG_PATH, _LOG_CLOSED, _ATEXIT_REGISTERED
+    _LOG_CLOSED = False
+    started = datetime.now()
+    file_name = "dialog_%s_%s_wmxgj.log" % (
+        started.strftime("%Y-%m-%d"), started.strftime("%H-%M-%S"))
     try:
         os.makedirs(log_dir, exist_ok=True)
-        # delay=True：延迟到首条日志时再打开文件，避开 Tk/Pillow 初始化后的句柄异常
-        handler = RotatingFileHandler(
-            os.path.join(log_dir, LOG_NAME),
-            maxBytes=512 * 1024, backupCount=2, encoding="utf-8", delay=True)
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        LOG_PATH = os.path.join(log_dir, file_name)
+        _finalize_previous_log(log_dir, LOG_PATH)
+        for handler in list(LOG.handlers):
+            try:
+                handler.close()
+            except Exception:
+                pass
+            LOG.removeHandler(handler)
+        with open(LOG_PATH, "w", encoding="utf-8") as f:
+            f.write("=" * 60 + "\n")
+            f.write("无名小工具 运行日志\n")
+            f.write("启动日期：%s\n" % started.strftime("%Y-%m-%d"))
+            f.write("启动时间：%s\n" % started.strftime("%H:%M:%S"))
+            if version:
+                f.write("程序版本：%s\n" % version)
+            f.write("=" * 60 + "\n")
+        handler = logging.FileHandler(LOG_PATH, mode="a", encoding="utf-8")
+        handler.setFormatter(_DialogLogFormatter(
+            "%(asctime)s [%(levelname)s] %(level_cn)s - %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S"))
+        LOG.setLevel(logging.INFO)
+        LOG.propagate = False
         LOG.addHandler(handler)
     except OSError as exc:
         print("初始化日志失败:", exc, file=sys.stderr)
+        LOG_PATH = ""
         return
     sys.excepthook = _log_excepthook
     try:
@@ -370,4 +565,7 @@ def setup_logging(log_dir):
         _tk.Tk.report_callback_exception = _log_callback_exception
     except Exception:
         pass
-    LOG.info("日志初始化完成：%s", log_dir)
+    if not _ATEXIT_REGISTERED:
+        atexit.register(_atexit_shutdown)
+        _ATEXIT_REGISTERED = True
+    LOG.info("日志初始化完成：%s", LOG_PATH)

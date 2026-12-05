@@ -28,11 +28,11 @@ jobs:
       - name: Build
         run: >
           python -m PyInstaller --noconfirm --clean --onefile --windowed
-          --name wmxgj_Beta0_8
+          --name wmxgj_Beta0_9
           --hidden-import pystray._win32
           --add-data "lang.json;."
-          --add-data "image.png;."
-          wmxgj_Beta0_8.py
+          --add-data "pic/image.png;pic"
+          wmxgj_Beta0_9.py
 
       - uses: actions/upload-artifact@v4
         with:
@@ -62,11 +62,11 @@ jobs:
       - name: Build lite
         run: |
           python3 -m PyInstaller --noconfirm --clean --onefile --windowed \
-            --name wmxgj_Beta0_8-linux-lite-x86_64 \
+            --name wmxgj_Beta0_9-linux-lite-x86_64 \
             --hidden-import pystray._xorg \
             --add-data "lang.json:." \
-            --add-data "image.png:." \
-            wmxgj_Beta0_8.py
+            --add-data "pic/image.png:pic" \
+            wmxgj_Beta0_9.py
 
       - name: Install GTK tray dependencies
         run: |
@@ -75,14 +75,14 @@ jobs:
       - name: Build full
         run: |
           python3 -m PyInstaller --noconfirm --clean --onefile --windowed \
-            --name wmxgj_Beta0_8-linux-full-x86_64 \
+            --name wmxgj_Beta0_9-linux-full-x86_64 \
             --hidden-import pystray._appindicator \
             --hidden-import pystray._xorg \
             --hidden-import gi.repository.Gtk \
             --hidden-import gi.repository.AyatanaAppIndicator3 \
             --add-data "lang.json:." \
-            --add-data "image.png:." \
-            wmxgj_Beta0_8.py
+            --add-data "pic/image.png:pic" \
+            wmxgj_Beta0_9.py
 
       - uses: actions/upload-artifact@v4
         with:
@@ -101,6 +101,14 @@ jobs:
         with:
           path: artifacts
 
+      - name: Generate SHA256 checksums
+        run: |
+          cd artifacts/wmxgj-windows
+          sha256sum * > "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          cd ../wmxgj-linux
+          sha256sum * >> "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          cat "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+
       - name: Remove legacy single Linux asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -112,4 +120,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           body_path: RELEASE_NOTES.md
-          files: artifacts/**/*
+          files: |
+            artifacts/**/*
+            SHA256SUMS.txt

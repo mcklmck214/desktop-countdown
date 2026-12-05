@@ -10,7 +10,7 @@
 
 A transparent countdown widget that stays in the corner of your desktop: a frameless little window that keeps an eye on multiple “days left” at once.
 
-> Current version: **Beta 0.8**
+> Current version: **Beta 0.9**
 
 ## Features
 
@@ -19,12 +19,16 @@ A transparent countdown widget that stays in the corner of your desktop: a frame
   - `specific date`: counts down to a fixed date; expired items can be removed in one click
 - **Automatic sorting**: items are sorted by remaining days in ascending order, expired ones sink to the bottom
 - **Tiered colors**: today / within 3 days / within 7 days / within 30 days / within 365 days / within 1000 days, each with its own color, customizable
-- **Frameless floating window**: translucent dark plate + system shadow + Windows 11 rounded corners; draggable and lockable
+- **Frameless floating window**: translucent plate + system shadow + Windows 11 rounded corners; dark/light themes, draggable and lockable
 - **System tray**: show/hide, lock, settings, guide, toolbox, about, export log
 - **Right-click menu**: add, settings, lock and hide directly from the main window
 - **Double-click to edit**: change name, time and color of an item
 - **Portable mode**: place a `portable.txt` next to the executable and saves go to the program folder instead of your home directory
-- **Toolbox**: launch `Plain Craft Launcher 2.exe` and `geek.exe` from the same folder (the latter auto-elevates via UAC)
+- **Toolbox**: launch `Plain Craft Launcher 2.exe` and `geek.exe` from the `toolbox/` folder (the latter auto-elevates via UAC)
+- **Task rules**: run 7 actions while selected programs are running — hide / show / lock / unlock / move / fade / quit — with per-item targets and automatic restore
+- **Top clock bar**: show/hide, separate font size and color; 5 lock-mark positions, lock fade and auto-delete after expiry
+- **Dark / light themes**: rounded buttons, sliders, slide switches and segmented selectors, applied instantly
+- **Tunable values**: common numbers live in `settings.ini`; restart the app after editing
 - **Single instance**: a second launch shows a notice and exits, so two windows never fight over the same save file
 - **HiDPI friendly**: DPI aware; window position is restored per monitor work area on multi-monitor setups
 
@@ -38,7 +42,7 @@ Six tiers of remaining days are color-coded automatically; items are sorted by d
 
 ### Settings
 
-Always on top, run at startup, portable mode, text color and size, save location, toolbox, about.
+Always on top, run at startup, portable mode, language, dark mode, top clock, lock mark, lock fade, auto-delete, text color and size, save location, toolbox, about, task settings.
 
 ![Settings](docs/screenshots/i18n/en/settings.png)
 
@@ -50,13 +54,20 @@ Left-click the tray icon to show/hide the main window; right-click opens the ful
 
 ### Toolbox
 
-Launch the download tool (Plain Craft Launcher) and the uninstall tool (Geek Uninstaller) in one click; the latter auto-elevates via UAC.
+Launch the download tool (Plain Craft Launcher 2) and the uninstall tool (Geek Uninstaller) in one click; both live in `toolbox/`, and the latter auto-elevates via UAC.
+
+| Program | Version | Author | Notes | Homepage |
+| --- | --- | --- | --- | --- |
+| Plain Craft Launcher 2 (PCL2) | 2.99.0.1 | 龙腾猫跃 (LTCat) | Minecraft Java launcher, MIT open source, free | <https://github.com/Meloong-Git/PCL> |
+| Geek Uninstaller | 1.5.3.170 | Thomas Koen | Lightweight uninstaller, free for personal use | <https://geekuninstaller.com> |
+
+> Both are third-party programs and remain the property of their authors. The toolbox only provides shortcuts; you may replace or remove them.
 
 ![Toolbox](docs/screenshots/i18n/en/toolbox.png)
 
 ### About
 
-Built-in changelog, author and feedback entry points.
+Built-in changelog, author, Afdian support and feedback entry points.
 
 ![About](docs/screenshots/i18n/en/about.png)
 
@@ -74,7 +85,7 @@ Kali Linux (packaged build, Xfce desktop, settings and about):
 
 ![Kali](docs/screenshots/linux-kali.png)
 
-NOI Linux (Ubuntu 20.04 kernel; source run only with `python3 wmxgj_Beta0_8.py`):
+NOI Linux (Ubuntu 20.04 kernel; source run only with `python3 wmxgj_Beta0_9.py`):
 
 ![NOI Linux](docs/screenshots/linux-noi.png)
 
@@ -90,7 +101,7 @@ On Linux there is no `-transparentcolor` keying; the window is shown with a tran
 | Windows 7 / Vista | Windows 7 verified with Beta 0.8 (Python 3.8 build, 64-bit); Vista untested |
 | Kali Linux | Verified; both full and lite packaged builds run |
 | Ubuntu 24.04 | Verified with the packaged build |
-| NOI Linux (Ubuntu 20.04) | Source only: the packaged build needs a newer glibc, use `python3 wmxgj_Beta0_8.py` |
+| NOI Linux (Ubuntu 20.04) | Source only: the packaged build needs a newer glibc, use `python3 wmxgj_Beta0_9.py` |
 
 ## Download
 
@@ -103,11 +114,27 @@ On Linux there is no `-transparentcolor` keying; the window is shown with a tran
 | Quark Pan | <https://pan.quark.cn/s/a979bc4c2900?pwd=nbM1> | `nbM1` |
 | Baidu Pan | <https://pan.baidu.com/s/1vuZrvnPnc2VFf7GtPIIeGQ?pwd=stbw> | `stbw` |
 
+### SHA256 verification
+
+GitHub Releases also provides `SHA256SUMS.txt`. Put it next to the downloaded file and verify:
+
+```powershell
+# Windows PowerShell
+Get-FileHash .\wmxgj_Beta0_9.exe -Algorithm SHA256
+```
+
+```bash
+# Linux (same folder as SHA256SUMS.txt)
+sha256sum -c SHA256SUMS.txt
+```
+
+Mirror sites may not include the checksum file; use the one from GitHub Releases as the reference.
+
 ## Run
 
 ```bash
 pip install -r requirements.txt
-python wmxgj_Beta0_8.py
+python wmxgj_Beta0_9.py
 ```
 
 - Requires `tkinter` (standard library), `pystray`, `Pillow` (tray icon; if missing, the app falls back to keyboard shortcuts)
@@ -118,14 +145,19 @@ python wmxgj_Beta0_8.py
 ## Project layout
 
 ```
-wmxgj_Beta0_8.py  Main program: window, menus, tray, single instance, core logic
-config.py         Shared constants: version, colors, font detection, buttons, centering
+wmxgj_Beta0_9.py  Main program: window, menus, tray, single instance, core logic
+config.py         Shared constants: version, dark/light palettes, font detection, buttons, centering
+ui_kit.py         Pure Canvas rounded widgets: buttons, sliders, switches, segmented selectors
 dialogs.py        All Toplevel dialogs
 i18n.py           Language manager
 utils.py          Utilities: paths, dates, DPI, DWM shadow/rounded corners, multi-monitor work area, autostart, logging
 storage.py        Config I/O: save location, atomic writes, portable mode, instance file lock
 lang.json         UI translations (zh / en / ja)
-image.png         Tray icon
+settings.ini      Tunable values (font ranges, opacity, snap distance, task check interval, etc.)
+pic/              Image assets (tray icon image.png)
+song/             Music assets
+html/             HTML assets
+toolbox/          Toolbox programs (Plain Craft Launcher 2.exe, geek.exe)
 requirements.txt  Runtime dependencies (pystray, Pillow)
 OLD_FILES/        Historical sources and builds (archive only, not used at runtime)
 ```
@@ -140,6 +172,7 @@ OLD_FILES/        Historical sources and builds (archive only, not used at runti
 
 | Version | Highlights |
 | --- | --- |
+| Beta 0.9 | Task rules (7 actions), top clock bar, lock mark positions, lock fade, auto-delete after expiry, window presets, dark/light themes, rounded controls, settings.ini, new log names, SHA256 checksums |
 | Beta 0.8 | Fixed “n days later” countdown not decreasing, reset base date, export log, 10s process polling, Linux simple mode and shortcut fallback, font/DPI adaptation, modular split, cross-platform file lock, CI builds |
 | Beta 0.7 | Multi-language UI (zh / en / ja), language switch in settings, expanded changelog, Linux tray title fallback |
 | Beta 0.6 | Auto-hide by app list, list management in settings, Win7-compatible packaging |

@@ -9,8 +9,15 @@ import json
 import os
 import shutil
 import sys
+import uuid
 
 from utils import app_dir, home_dir, today
+from config import (
+    FONT_SIZE_MIN, FONT_SIZE_MAX, CLOCK_SIZE_MIN, CLOCK_SIZE_MAX, LOCK_MARKS,
+    TASK_ACTIONS, WINDOW_PRESETS, FONT_SIZE_DEFAULT, CLOCK_SIZE_DEFAULT,
+    ALPHA_DEFAULT, LOCK_FADE_DEFAULT, LOCK_FADE_MIN, AUTO_DELETE_DEFAULT,
+    AUTO_DELETE_MAX,
+)
 
 PORTABLE_FLAG = "portable.txt"
 CONFIG_NAME = ".desktop_countdown.json"
@@ -136,8 +143,8 @@ def get_log_dir(cfg=None):
 def default_config():
     t = today().isoformat()
     return {
-        "alpha": 0.72,
-        "font_size": 25,
+        "alpha": ALPHA_DEFAULT,
+        "font_size": FONT_SIZE_DEFAULT,
         "bg_mode": "panel",
         "win_style": "edge_plate",
         "linux_simple_plate": False,
@@ -156,9 +163,51 @@ def default_config():
         "log_dir": None,
         "timer_colors": {},
         "items": [],
-        "auto_hide": {"enabled": False, "apps": []},
+        # Beta 0.9：任务设置（多规则，每条规则可指定作用条目）
+        "task": {
+            "enabled": False,
+            "rules": [],
+        },
         "language": "zh",
+        # Beta 0.9：主题（dark / light）
+        "theme": "dark",
+        # Beta 0.9：顶部时间、锁标位置、锁定虚化、到期自动删除
+        "show_clock": True,
+        "clock_size": CLOCK_SIZE_DEFAULT,
+        "lock_mark": "time_after",
+        "lock_fade": LOCK_FADE_DEFAULT,
+        "auto_delete_days": AUTO_DELETE_DEFAULT,
     }
+
+
+def _normalize_task_rule(raw):
+    """校验并补全一条任务规则；空 items 表示作用于全部条目。"""
+    rule = {
+        "apps": [],
+        "action": "hide",
+        "items": [],
+        "preset": "top_right",
+        "fade": LOCK_FADE_DEFAULT,
+    }
+    if not isinstance(raw, dict):
+        return rule
+    apps = raw.get("apps")
+    if isinstance(apps, list):
+        rule["apps"] = [str(a).strip() for a in apps
+                        if isinstance(a, str) and a.strip()]
+    if raw.get("action") in TASK_ACTIONS:
+        rule["action"] = raw["action"]
+    items = raw.get("items")
+    if isinstance(items, list):
+        rule["items"] = [str(i) for i in items if isinstance(i, str) and i]
+    if raw.get("preset") in WINDOW_PRESETS:
+        rule["preset"] = raw["preset"]
+    try:
+        fade = float(raw.get("fade", LOCK_FADE_DEFAULT))
+    except (TypeError, ValueError):
+        fade = LOCK_FADE_DEFAULT
+    rule["fade"] = min(1.0, max(LOCK_FADE_MIN, fade))
+    return rule
 
 
 def load_config():
@@ -176,7 +225,9 @@ def load_config():
     for k in ("alpha", "font_size", "bg_mode", "style_version", "locked", "topmost",
               "auto_start", "hidden", "x", "y", "text_color", "time_color",
               "menu_text_color", "log_dir", "win_style", "edge_color",
-              "plate_color", "timer_colors", "language", "linux_simple_plate"):
+              "plate_color", "timer_colors", "language", "linux_simple_plate",
+              "show_clock", "clock_size", "lock_mark", "lock_fade",
+              "auto_delete_days", "task", "theme"):
         if k in data:
             cfg[k] = data[k]
     # 旧版存档只有 transparent_bg，未迁移时统一按新版默认（深色底板）显示
@@ -192,28 +243,87 @@ def load_config():
     # 仍然是旧默认透明度 0.90 的，跟新默认一起变薄（用户手动调过的不动）
     if "style_version" not in data:
         try:
-            if float(cfg.get("alpha", 0.72)) == 0.9:
-                cfg["alpha"] = 0.72
+            if float(cfg.get("alpha", ALPHA_DEFAULT)) == 0.9:
+                cfg["alpha"] = ALPHA_DEFAULT
         except (TypeError, ValueError):
-            cfg["alpha"] = 0.72
+            cfg["alpha"] = ALPHA_DEFAULT
     if isinstance(data.get("items"), list):
         cfg["items"] = [
             it for it in data["items"]
             if isinstance(it, dict) and it.get("name") and it.get("mode") in ("days", "date")
         ]
-    # Beta 0.6：自动隐藏名单
-    ah = data.get("auto_hide")
-    if isinstance(ah, dict):
-        apps = ah.get("apps")
-        if isinstance(apps, list):
-            cfg["auto_hide"]["apps"] = [
-                str(a).strip() for a in apps if isinstance(a, str) and a.strip()
-            ]
-        if isinstance(ah.get("enabled"), bool):
-            cfg["auto_hide"]["enabled"] = ah["enabled"]
+        # Beta 0.9：单条目字体字段校验（None 表示跟随全局）
+        for it in cfg["items"]:
+            fam = it.get("font_family")
+            it["font_family"] = fam.strip() if isinstance(fam, str) and fam.strip() else None
+            try:
+                size = int(it.get("font_size"))
+                if not (FONT_SIZE_MIN <= size <= FONT_SIZE_MAX):
+                    size = None
+            except (TypeError, ValueError):
+                size = None
+            it["font_size"] = size
+            if it.get("font_bold") not in ("on", "off"):
+                it["font_bold"] = None
+            # Beta 0.9：稳定 ID，供任务规则指定作用条目
+            if not isinstance(it.get("id"), str) or not it["id"]:
+                it["id"] = uuid.uuid4().hex
+    # Beta 0.9：任务设置（多规则）；旧版单任务 / auto_hide 自动迁移为一条规则
+    task = data.get("task")
+    # 必须先取出原始 rules：task_cfg 可能与 task 是同一对象，setdefault 会污染判断
+    raw_rules = task.get("rules") if isinstance(task, dict) else None
+    if not isinstance(cfg.get("task"), dict):
+        cfg["task"] = {"enabled": False, "rules": []}
+    task_cfg = cfg["task"]
+    task_cfg.setdefault("enabled", False)
+    if isinstance(task, dict) and isinstance(task.get("enabled"), bool):
+        task_cfg["enabled"] = task["enabled"]
+
+    if isinstance(raw_rules, list):
+        task_cfg["rules"] = [_normalize_task_rule(r)
+                             for r in raw_rules if isinstance(r, dict)]
+    elif isinstance(task, dict) and (task.get("apps") or task.get("action")):
+        # Beta 0.9 早期单任务结构
+        task_cfg["rules"] = [_normalize_task_rule(task)]
+    else:
+        ah = data.get("auto_hide")
+        if isinstance(ah, dict):
+            if isinstance(ah.get("enabled"), bool):
+                task_cfg["enabled"] = ah["enabled"]
+            if isinstance(ah.get("apps"), list):
+                task_cfg["rules"] = [_normalize_task_rule(
+                    {"apps": ah["apps"], "action": "hide"})]
+    if not isinstance(task_cfg.get("rules"), list):
+        task_cfg["rules"] = []
+    # 去掉旧版单任务字段，统一使用 rules
+    for legacy_key in ("apps", "action", "preset", "fade"):
+        task_cfg.pop(legacy_key, None)
     # Beta 0.7：多语言，无效值回退 zh
     if cfg.get("language") not in ("zh", "en", "ja"):
         cfg["language"] = "zh"
+    # Beta 0.9：主题，无效值回退深色
+    if cfg.get("theme") not in ("dark", "light"):
+        cfg["theme"] = "dark"
+    # Beta 0.9：顶部时间 / 锁标 / 虚化 / 自动删除
+    if not isinstance(cfg.get("show_clock"), bool):
+        cfg["show_clock"] = True
+    try:
+        clock_size = int(cfg.get("clock_size", CLOCK_SIZE_DEFAULT))
+    except (TypeError, ValueError):
+        clock_size = CLOCK_SIZE_DEFAULT
+    cfg["clock_size"] = max(CLOCK_SIZE_MIN, min(CLOCK_SIZE_MAX, clock_size))
+    if cfg.get("lock_mark") not in LOCK_MARKS:
+        cfg["lock_mark"] = "time_after"
+    try:
+        lock_fade = float(cfg.get("lock_fade", LOCK_FADE_DEFAULT))
+    except (TypeError, ValueError):
+        lock_fade = LOCK_FADE_DEFAULT
+    cfg["lock_fade"] = min(1.0, max(LOCK_FADE_MIN, lock_fade))
+    try:
+        auto_days = int(cfg.get("auto_delete_days", AUTO_DELETE_DEFAULT))
+    except (TypeError, ValueError):
+        auto_days = AUTO_DELETE_DEFAULT
+    cfg["auto_delete_days"] = max(0, min(AUTO_DELETE_MAX, auto_days))
     return cfg
 
 
