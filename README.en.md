@@ -11,6 +11,8 @@
 A transparent countdown widget that stays in the corner of your desktop: a frameless little window that keeps an eye on multiple “days left” at once.
 
 > Current version: **Beta 0.9**
+>
+> Product page: <https://mcklmck214.github.io/desktop-countdown/>
 
 ## Features
 

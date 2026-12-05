@@ -11,6 +11,8 @@
 **语言：** **简体中文** | [English](README.en.md) | [日本語](README.ja.md)
 
 > 当前版本：**Beta 0.9**
+>
+> 产品介绍页：<https://mcklmck214.github.io/desktop-countdown/>
 
 ## 功能
 

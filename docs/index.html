@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无名小工具 · 桌面倒计时 — Beta 0.9</title>
+<meta name="description" content="无名小工具是一款极简的 Windows / Linux 桌面倒计时。多条目并列、日期与天数两种模式、任务规则、顶部时间栏、深色主题，单文件免安装，完全离线。">
+<meta name="keywords" content="无名小工具,桌面倒计时,倒计时,考试倒计时,纪念日,Windows倒计时,Linux倒计时,开源">
+<meta name="author" content="四天不晚">
+<meta name="theme-color" content="#070b10">
+<link rel="canonical" href="https://mcklmck214.github.io/desktop-countdown/">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="无名小工具">
+<meta property="og:title" content="无名小工具 · 桌面倒计时 Beta 0.9">
+<meta property="og:description" content="把重要的日子，留在桌面最显眼的位置。单文件、免安装、完全离线的桌面倒计时。">
+<meta property="og:url" content="https://mcklmck214.github.io/desktop-countdown/">
+<meta property="og:image" content="https://mcklmck214.github.io/desktop-countdown/screenshots/v09/main.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="无名小工具 · 桌面倒计时 Beta 0.9">
+<meta name="twitter:description" content="把重要的日子，留在桌面最显眼的位置。">
+<meta name="twitter:image" content="https://mcklmck214.github.io/desktop-countdown/screenshots/v09/main.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "无名小工具",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 7+, Linux",
+  "softwareVersion": "Beta 0.9",
+  "description": "极简的桌面倒计时，支持多条目、日期与天数模式、任务规则、顶部时间栏与深色主题。",
+  "author": { "@type": "Person", "name": "四天不晚" },
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://github.com/mcklmck214/desktop-countdown",
+  "downloadUrl": "https://github.com/mcklmck214/desktop-countdown/releases/tag/v0.9",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+}
+</script>
+<style>
+:root{
+  --bg:#070b10;
+  --bg-soft:#0a1017;
+  --panel:rgba(17,25,35,.74);
+  --panel-solid:#111a24;
+  --line:rgba(160,190,220,.13);
+  --line-strong:rgba(160,205,240,.24);
+  --text:#eef5fb;
+  --muted:#93a5b7;
+  --muted-2:#6d7f91;
+  --accent:#4fc3f7;
+  --accent-soft:rgba(79,195,247,.14);
+  --violet:#8b7cff;
+  --pink:#f06292;
+  --amber:#ffca28;
+  --green:#46d6a8;
+  --red:#ef6461;
+  --radius:20px;
+  --radius-sm:13px;
+  --shadow:0 30px 80px rgba(0,0,0,.5);
+  --font:"Inter","Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+section[id]{scroll-margin-top:92px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  background:
+    radial-gradient(900px 600px at 12% -8%,rgba(79,195,247,.17),transparent 62%),
+    radial-gradient(800px 620px at 92% 8%,rgba(139,124,255,.14),transparent 60%),
+    radial-gradient(700px 500px at 60% 100%,rgba(240,98,146,.07),transparent 65%),
+    linear-gradient(180deg,#070b10 0%,#080d13 48%,#060a0e 100%);
+}
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:
+    linear-gradient(rgba(140,185,220,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(140,185,220,.045) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(circle at 50% 18%,#000 0%,transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 18%,#000 0%,transparent 78%);
+}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+button{font:inherit;color:inherit}
+::selection{background:rgba(79,195,247,.3);color:#fff}
+.wrap{width:min(1180px,calc(100% - 48px));margin:0 auto}
+.mono{font-family:var(--mono)}
+
+/* ---------- nav ---------- */
+.nav{
+  position:sticky;top:0;z-index:50;
+  background:rgba(7,11,16,.62);
+  border-bottom:1px solid transparent;
+  backdrop-filter:blur(18px) saturate(130%);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);
+  transition:border-color .25s ease,background .25s ease;
+}
+.nav.scrolled{border-bottom-color:var(--line);background:rgba(7,11,16,.86)}
+.nav-inner{height:70px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand img{width:34px;height:34px;border-radius:10px;box-shadow:0 6px 20px rgba(79,195,247,.2)}
+.brand b{font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.brand small{display:block;font-size:10px;letter-spacing:.18em;color:var(--accent);font-weight:700;line-height:1.2}
+.nav-links{display:flex;align-items:center;gap:26px;margin-left:auto;font-size:14px;color:var(--muted)}
+.nav-links a{transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-actions{display:flex;align-items:center;gap:10px;margin-left:8px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:12px;padding:12px 20px;font-size:14px;font-weight:650;
+  border:1px solid transparent;cursor:pointer;white-space:nowrap;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{
+  color:#04141d;
+  background:linear-gradient(135deg,#7bd8ff 0%,#4fc3f7 52%,#47a9ff 100%);
+  box-shadow:0 12px 34px rgba(79,195,247,.25);
+}
+.btn-primary:hover{box-shadow:0 16px 42px rgba(79,195,247,.36)}
+.btn-ghost{color:var(--text);border-color:var(--line);background:rgba(255,255,255,.03)}
+.btn-ghost:hover{border-color:var(--line-strong);background:rgba(255,255,255,.06)}
+.btn-sm{padding:9px 15px;font-size:13px;border-radius:10px}
+.arrow{display:inline-block;transition:transform .2s}
+.btn:hover .arrow{transform:translateX(3px)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:clamp(56px,8vw,104px) 0 clamp(54px,7vw,92px)}
+.hero-grid{display:grid;grid-template-columns:1.03fr .97fr;gap:clamp(36px,5vw,72px);align-items:center}
+.badge{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 13px 7px 10px;border:1px solid rgba(79,195,247,.28);
+  border-radius:999px;background:rgba(79,195,247,.08);
+  font-size:12px;font-weight:650;letter-spacing:.06em;color:#a9e6ff;
+}
+.badge .pulse{position:relative;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.badge .pulse::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(79,195,247,.5);animation:pulse 2.4s ease-out infinite;
+}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}80%,100%{transform:scale(1.8);opacity:0}}
+.hero h1{
+  margin:24px 0 0;
+  font-size:clamp(42px,5.8vw,76px);
+  line-height:1.06;letter-spacing:-.045em;font-weight:800;
+}
+.hero h1 .grad{
+  background:linear-gradient(100deg,#a6e9ff 0%,#4fc3f7 38%,#8b7cff 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .lead{
+  margin:24px 0 0;max-width:560px;
+  color:var(--muted);font-size:clamp(15px,1.5vw,17.5px);line-height:1.85;
+}
+.hero .lead strong{color:#d9e9f5;font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero-actions .btn{padding:14px 22px;font-size:15px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;color:var(--muted-2);font-size:12.5px}
+.hero-meta span{display:inline-flex;align-items:center;gap:6px}
+.hero-meta svg{width:14px;height:14px;color:var(--green)}
+
+.hero-visual{position:relative;min-height:470px;display:flex;align-items:center;justify-content:center}
+.aurora{
+  position:absolute;width:min(520px,90%);aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(from 120deg,rgba(79,195,247,.3),rgba(139,124,255,.25),rgba(240,98,146,.16),rgba(79,195,247,.3));
+  filter:blur(64px);opacity:.55;animation:spin 22s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.desktop-card{
+  position:relative;width:min(500px,100%);
+  border:1px solid var(--line-strong);border-radius:26px;
+  background:linear-gradient(160deg,rgba(25,37,50,.92),rgba(8,13,19,.96));
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.07);
+  overflow:hidden;transform:rotate(-1.2deg);
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);
+}
+.desktop-card:hover{transform:rotate(0) translateY(-6px)}
+.desktop-bar{
+  height:38px;display:flex;align-items:center;gap:6px;padding:0 14px;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.025);
+}
+.desktop-bar i{width:9px;height:9px;border-radius:50%;background:#2c3946;display:block}
+.desktop-bar i:nth-child(1){background:#f0625f}
+.desktop-bar i:nth-child(2){background:#e5b454}
+.desktop-bar i:nth-child(3){background:#45c48c}
+.desktop-bar span{margin-left:auto;font-size:10px;letter-spacing:.22em;color:var(--muted-2)}
+.desktop-body{
+  position:relative;padding:34px 28px;
+  background:
+    radial-gradient(420px 260px at 18% 0%,rgba(79,195,247,.14),transparent 65%),
+    linear-gradient(150deg,#101a25 0%,#0b121a 60%,#0a0f15 100%);
+}
+.desktop-body::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.08) .7px,transparent .7px);
+  background-size:18px 18px;opacity:.25;
+}
+.widget-shot{
+  position:relative;width:100%;border-radius:15px;
+  box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);
+  animation:float 7s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.float-chip{
+  position:absolute;z-index:2;display:flex;align-items:center;gap:8px;
+  padding:9px 12px;border-radius:11px;border:1px solid var(--line-strong);
+  background:rgba(11,17,24,.86);backdrop-filter:blur(12px);
+  font-size:11px;color:#c8dae8;box-shadow:0 14px 34px rgba(0,0,0,.4);
+}
+.float-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+.chip-a{right:-18px;top:112px}
+.chip-b{left:-26px;bottom:38px}
+.hero-note{
+  position:absolute;right:8px;bottom:-6px;font-size:11px;letter-spacing:.18em;color:var(--muted-2);
+}
+
+/* ---------- stats ---------- */
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.stat{padding:26px 24px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.03em;font-weight:750}
+.stat span{display:block;margin-top:7px;font-size:12px;color:var(--muted-2);letter-spacing:.04em}
+
+/* ---------- sections ---------- */
+.section{padding:clamp(78px,9vw,126px) 0}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.26em;font-weight:700;color:var(--accent);
+}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--accent);opacity:.7}
+.section-head{max-width:700px;margin-bottom:clamp(38px,5vw,60px)}
+.section-head h2{
+  margin:16px 0 0;font-size:clamp(30px,4.2vw,50px);
+  line-height:1.12;letter-spacing:-.035em;font-weight:780;
+}
+.section-head p{margin:18px 0 0;color:var(--muted);font-size:15.5px;line-height:1.85;max-width:620px}
+
+/* ---------- bento ---------- */
+.bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{
+  position:relative;border:1px solid var(--line);border-radius:var(--radius);
+  background:
+    linear-gradient(155deg,rgba(22,32,43,.78),rgba(11,17,24,.72)) padding-box,
+    linear-gradient(150deg,rgba(255,255,255,.11),rgba(255,255,255,.02)) border-box;
+  padding:26px;overflow:hidden;
+  transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+.card:hover{transform:translateY(-4px);border-color:rgba(79,195,247,.28);box-shadow:0 24px 60px rgba(0,0,0,.36)}
+.card::before{
+  content:"";position:absolute;width:260px;height:260px;right:-120px;top:-140px;
+  border-radius:50%;background:radial-gradient(circle,rgba(79,195,247,.13),transparent 68%);
+  pointer-events:none;
+}
+.span-4{grid-column:span 4}
+.span-5{grid-column:span 5}
+.span-6{grid-column:span 6}
+.span-7{grid-column:span 7}
+.icon-tile{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  border:1px solid rgba(79,195,247,.22);background:rgba(79,195,247,.1);color:#9fe2ff;
+}
+.icon-tile svg{width:19px;height:19px}
+.card h3{margin:20px 0 0;font-size:19px;letter-spacing:-.015em;line-height:1.35}
+.card p{margin:10px 0 0;color:var(--muted);font-size:13.5px;line-height:1.8}
+.card .tag{
+  position:absolute;right:22px;top:24px;
+  font-size:10px;letter-spacing:.14em;color:var(--muted-2);
+  border:1px solid var(--line);border-radius:999px;padding:4px 9px;
+}
+.card-visual{margin-top:22px}
+.action-cloud{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.action-cloud span{
+  font-size:11.5px;padding:5px 10px;border-radius:8px;
+  border:1px solid var(--line);color:#c1d4e3;background:rgba(255,255,255,.025);
+}
+.action-cloud span.on{border-color:rgba(79,195,247,.4);background:var(--accent-soft);color:#b7eaff}
+.rule-box{
+  margin-top:18px;padding:14px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(5,10,15,.55);font-family:var(--mono);font-size:11.5px;color:#9fb5c7;
+}
+.rule-box .rule-line{display:flex;align-items:center;gap:9px}
+.rule-box .rule-line + .rule-line{margin-top:9px}
+.rule-box .status{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.rule-box .action{margin-left:auto;color:#8fdcff}
+.mini-widget{
+  border-radius:14px;border:1px solid var(--line);overflow:hidden;
+  background:#0b1118;
+}
+.mini-widget .mw-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 13px;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:10.5px;color:#7d93a5;
+}
+.mini-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.045);
+}
+.mini-row:last-child{border-bottom:0}
+.mini-row span{font-size:14px;font-weight:650}
+.mini-row em{font-style:normal;font-family:var(--mono);font-size:15px;font-weight:700}
+.mini-row:nth-child(2) em{color:var(--accent)}
+.mini-row:nth-child(3) em{color:var(--amber)}
+.mini-row:nth-child(4) em{color:var(--pink)}
+.clock-face{
+  margin-top:18px;padding:18px 16px;border-radius:13px;
+  border:1px solid var(--line);background:rgba(5,10,15,.5);
+  font-family:var(--mono);font-size:clamp(16px,2vw,21px);letter-spacing:.04em;color:#b7d5e8;
+  white-space:nowrap;
+}
+.clock-face small{display:block;font-size:10px;letter-spacing:.18em;color:var(--muted-2);margin-bottom:7px;font-family:var(--font)}
+.theme-toggle{
+  margin-top:20px;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(5,10,15,.45);font-size:12.5px;color:#c6d8e6;
+}
+.switch{width:42px;height:23px;border-radius:999px;background:linear-gradient(90deg,#4fc3f7,#8b7cff);position:relative;flex:none}
+.switch::after{content:"";position:absolute;width:17px;height:17px;border-radius:50%;background:#fff;top:3px;right:3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.swatches{display:flex;gap:7px;margin-top:14px}
+.swatches i{width:24px;height:24px;border-radius:8px;border:1px solid rgba(255,255,255,.16)}
+.slider-demo{margin-top:20px;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,10,15,.45)}
+.slider-demo .slider-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:10px}
+.slider-track{height:5px;border-radius:99px;background:rgba(255,255,255,.1);position:relative}
+.slider-track::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:99px;background:linear-gradient(90deg,#4fc3f7,#8b7cff)}
+.slider-track::after{content:"";position:absolute;left:62%;top:50%;width:14px;height:14px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(79,195,247,.18)}
+.code-snippet{
+  margin-top:18px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(5,10,15,.58);font-family:var(--mono);font-size:11.5px;line-height:1.9;color:#9fb5c7;
+  overflow:auto;
+}
+.code-snippet .k{color:#8fdcff}
+.code-snippet .v{color:#ffd27d}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chips span{padding:7px 11px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:#c5d7e5;background:rgba(255,255,255,.025)}
+.chips span.hot{border-color:rgba(79,195,247,.36);background:var(--accent-soft);color:#b9ecff}
+.tray-list{margin-top:18px;border-top:1px solid var(--line)}
+.tray-list div{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid rgba(255,255,255,.045);font-size:12.5px;color:#c3d4e2}
+.tray-list i{width:5px;height:5px;border-radius:50%;background:var(--muted-2)}
+
+/* ---------- gallery ---------- */
+.gallery-shell{
+  border:1px solid var(--line);border-radius:24px;
+  background:linear-gradient(155deg,rgba(18,27,37,.8),rgba(7,12,17,.9));
+  overflow:hidden;
+}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.tab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:9px 15px;border-radius:9px;font-size:13px;cursor:pointer;
+  transition:color .2s,background .2s,border-color .2s;
+}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:#bdefff;background:var(--accent-soft);border-color:rgba(79,195,247,.3)}
+.stage{
+  position:relative;min-height:520px;display:flex;align-items:center;justify-content:center;
+  padding:clamp(22px,4vw,48px);
+  background:
+    radial-gradient(600px 400px at 50% 0%,rgba(79,195,247,.08),transparent 70%),
+    linear-gradient(rgba(140,185,220,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(140,185,220,.035) 1px,transparent 1px);
+  background-size:auto,44px 44px,44px 44px;
+}
+.shot-panel{display:none;margin:0;text-align:center;width:100%}
+.shot-panel.is-active{display:block;animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.shot-panel img{
+  margin:0 auto;max-height:min(690px,72vh);width:auto;max-width:100%;
+  border-radius:13px;border:1px solid var(--line-strong);
+  box-shadow:0 28px 70px rgba(0,0,0,.55);
+}
+.shot-panel figcaption{margin-top:16px;font-size:12px;color:var(--muted-2);letter-spacing:.04em}
+
+/* ---------- download ---------- */
+.download-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.download-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;margin-top:40px}
+.download-card{
+  position:relative;display:flex;flex-direction:column;
+  min-height:230px;padding:26px;border-radius:20px;border:1px solid var(--line);
+  background:linear-gradient(155deg,rgba(20,30,41,.82),rgba(8,13,19,.84));
+  transition:transform .3s,border-color .3s,box-shadow .3s;overflow:hidden;
+}
+.download-card:hover{transform:translateY(-4px);border-color:rgba(79,195,247,.3);box-shadow:0 24px 60px rgba(0,0,0,.38)}
+.download-card.primary{border-color:rgba(79,195,247,.35);background:linear-gradient(155deg,rgba(24,44,59,.9),rgba(9,17,24,.9))}
+.download-card.primary::before{
+  content:"";position:absolute;inset:-40% 40% 50% -30%;
+  background:radial-gradient(circle,rgba(79,195,247,.22),transparent 65%);pointer-events:none;
+}
+.os{font-size:10px;letter-spacing:.2em;color:var(--muted-2);font-weight:700}
+.download-card h3{margin:13px 0 0;font-size:20px;letter-spacing:-.02em}
+.download-card p{margin:7px 0 0;color:var(--muted);font-size:12.5px;line-height:1.7}
+.download-card .file{font-family:var(--mono);font-size:10.5px;color:#8fa8ba;margin-top:12px;word-break:break-all}
+.dl-link{
+  margin-top:auto;padding-top:22px;display:flex;align-items:center;gap:8px;
+  color:#a9e6ff;font-size:13px;font-weight:650;
+}
+.dl-link .arrow{transition:transform .2s}
+.download-card:hover .dl-link .arrow{transform:translateX(4px)}
+.download-meta{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:22px;color:var(--muted-2);font-size:12.5px}
+.download-meta a{color:#a9cfe2;border-bottom:1px solid rgba(169,207,226,.25);transition:color .2s,border-color .2s}
+.download-meta a:hover{color:#dff6ff;border-color:rgba(223,246,255,.5)}
+.checksum{
+  margin-top:26px;border:1px solid var(--line);border-radius:16px;
+  padding:20px 22px;background:rgba(8,13,19,.55);
+  display:grid;grid-template-columns:1fr auto;gap:16px 24px;align-items:center;
+}
+.checksum h4{margin:0;font-size:13.5px}
+.checksum p{margin:5px 0 0;font-size:12px;color:var(--muted-2);line-height:1.7}
+.checksum code{
+  display:inline-block;padding:9px 12px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(0,0,0,.35);font-family:var(--mono);font-size:11px;color:#a9cfe2;
+  white-space:nowrap;overflow:auto;max-width:100%;
+}
+
+/* ---------- steps ---------- */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:36px}
+.step{padding:22px 22px 24px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.018)}
+.step b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--accent-soft);border:1px solid rgba(79,195,247,.25);color:#b9ecff;font-family:var(--mono);font-size:12px}
+.step h4{margin:14px 0 0;font-size:14.5px}
+.step p{margin:6px 0 0;color:var(--muted-2);font-size:12px;line-height:1.75}
+
+/* ---------- faq ---------- */
+.faq{max-width:880px;margin:0 auto}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{
+  list-style:none;cursor:pointer;padding:22px 4px;
+  display:flex;align-items:center;gap:16px;font-size:15px;font-weight:600;
+}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .plus{
+  margin-left:auto;flex:none;width:22px;height:22px;border-radius:50%;
+  border:1px solid var(--line-strong);position:relative;transition:transform .25s,border-color .25s;
+}
+.faq summary .plus::before,.faq summary .plus::after{
+  content:"";position:absolute;left:50%;top:50%;width:9px;height:1px;background:#a9cfe2;transform:translate(-50%,-50%);
+}
+.faq summary .plus::after{transform:translate(-50%,-50%) rotate(90deg);transition:opacity .2s}
+.faq details[open] summary .plus{transform:rotate(180deg);border-color:rgba(79,195,247,.4)}
+.faq details[open] summary .plus::after{opacity:0}
+.faq .answer{padding:0 4px 22px 0;color:var(--muted);font-size:13.5px;line-height:1.9;max-width:760px}
+.faq .answer a{color:#a9e6ff;border-bottom:1px solid rgba(169,230,255,.25)}
+.faq .answer code{font-family:var(--mono);font-size:12px;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.05);color:#c9dceb}
+
+/* ---------- footer ---------- */
+.footer{border-top:1px solid var(--line);padding:54px 0 34px;background:rgba(5,9,13,.52)}
+.footer-cta{
+  display:flex;align-items:center;justify-content:space-between;gap:28px;
+  padding-bottom:40px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.footer-cta h2{margin:0;font-size:clamp(23px,3vw,32px);letter-spacing:-.03em}
+.footer-cta p{margin:8px 0 0;color:var(--muted);font-size:13px}
+.footer-links{display:flex;flex-wrap:wrap;gap:22px;margin-top:30px;font-size:13px;color:var(--muted)}
+.footer-links a:hover{color:var(--text)}
+.footer-bottom{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  margin-top:28px;font-size:11.5px;color:var(--muted-2);
+}
+.footer-bottom .brand-mini{display:flex;align-items:center;gap:8px}
+.footer-bottom img{width:20px;height:20px;border-radius:6px}
+.footer-bottom a{color:var(--muted)}
+
+/* ---------- reveal ---------- */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- responsive ---------- */
+@media (max-width: 980px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero-visual{min-height:390px;order:2}
+  .hero .lead{max-width:640px}
+  .nav-links{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(3){border-left:0;border-top:1px solid var(--line)}
+  .stat:nth-child(4){border-top:1px solid var(--line)}
+  .span-4,.span-5,.span-6,.span-7{grid-column:span 6}
+  .download-grid{grid-template-columns:1fr 1fr}
+  .download-card.primary{grid-column:span 2}
+  .checksum{grid-template-columns:1fr}
+}
+@media (max-width: 680px){
+  .wrap{width:min(100% - 32px,1180px)}
+  .nav-inner{height:62px;gap:12px}
+  .brand b{font-size:13px}
+  .nav-actions .btn-ghost{display:none}
+  .hero{padding-top:44px}
+  .hero h1{font-size:clamp(38px,10.5vw,54px)}
+  .hero-actions .btn{flex:1 1 100%}
+  .hero-visual{min-height:330px;overflow:hidden}
+  .desktop-card{transform:none}
+  .desktop-body{padding:22px 18px}
+  .chip-a{right:4px;top:78px}
+  .chip-b{left:4px;bottom:22px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:20px 16px}
+  .bento{grid-template-columns:1fr;gap:12px}
+  .span-4,.span-5,.span-6,.span-7{grid-column:auto}
+  .stage{min-height:380px;padding:16px}
+  .shot-panel img{max-height:56vh}
+  .download-grid{grid-template-columns:1fr}
+  .download-card.primary{grid-column:auto}
+  .steps{grid-template-columns:1fr}
+  .footer-cta{align-items:flex-start}
+  .checksum{padding:16px}
+  .checksum code{white-space:normal;word-break:break-all}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="./" aria-label="无名小工具首页">
+      <img src="assets/icon.png" alt="" width="34" height="34">
+      <span><b>无名小工具</b><small>BETA 0.9</small></span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#features">功能</a>
+      <a href="#screens">界面</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/mcklmck214/desktop-countdown" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#download">免费下载 <span class="arrow">→</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge"><span class="pulse"></span> BETA 0.9 现已发布</span>
+        <h1>把重要的日子，<br><span class="grad">留在桌面</span>最显眼的位置。</h1>
+        <p class="lead">一款极简的桌面倒计时。日期与天数两种模式，多条目同时呈现；任务规则、顶部时间与深色主题，让每一次抬头都<strong>看得见时间的方向</strong>。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/wmxgj_Beta0_9.exe">下载 Windows 版 <span class="arrow">→</span></a>
+          <a class="btn btn-ghost" href="https://github.com/mcklmck214/desktop-countdown" target="_blank" rel="noopener">查看源码</a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>单文件免安装</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>完全离线</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>中 / 英 / 日</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>MIT 开源</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="主窗口预览">
+        <div class="aurora" aria-hidden="true"></div>
+        <div class="desktop-card">
+          <div class="desktop-bar" aria-hidden="true">
+            <i></i><i></i><i></i><span>DESKTOP</span>
+          </div>
+          <div class="desktop-body">
+            <img class="widget-shot" src="screenshots/v09/main.png" width="440" height="339" alt="无名小工具主窗口，显示元旦 26 天、项目上线 45 天、春节 62 天">
+            <div class="float-chip chip-a"><span class="dot"></span>任务规则已启用</div>
+            <div class="float-chip chip-b">顶部时间 · 独立调色</div>
+          </div>
+        </div>
+        <div class="hero-note">WINDOWS / LINUX · BETA 0.9</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><b>12.1 MB</b><span>单文件 · 免安装</span></div>
+      <div class="stat"><b>7 种</b><span>任务动作</span></div>
+      <div class="stat"><b>3 种</b><span>界面语言</span></div>
+      <div class="stat"><b>100%</b><span>离线 · 无广告</span></div>
+    </div>
+  </div>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">FEATURES</span>
+        <h2>不是为了看时间，<br>是为了不错过。</h2>
+        <p>把倒计时做成一块安静、顺手的桌面挂件：该出现时出现，该让路时让路。没有账号、没有推送、没有多余的东西。</p>
+      </div>
+
+      <div class="bento">
+        <article class="card span-7 reveal">
+          <span class="tag">AUTOMATION</span>
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h10M4 12h7M4 18h12"/><path d="m17 9 3 3-3 3"/><circle cx="19" cy="6" r="1.6"/></svg>
+          </div>
+          <h3>程序一开，倒计时自动让路</h3>
+          <p>为工作、游戏或会议建立独立规则。指定程序运行时，自动隐藏、锁定、移动或虚化窗口；程序退出后，隐藏与锁定状态自动恢复。</p>
+          <div class="action-cloud">
+            <span class="on">隐藏倒计时</span><span>显示倒计时</span><span>锁定</span><span>解锁</span><span>移动窗口</span><span>调节虚化</span><span>关闭程序</span>
+          </div>
+          <div class="rule-box" aria-hidden="true">
+            <div class="rule-line"><span class="status"></span>Code.exe · chrome.exe <span class="action">hide →</span></div>
+            <div class="rule-line"><span class="status"></span>game.exe <span class="action">move → 左上</span></div>
+          </div>
+        </article>
+
+        <article class="card span-5 reveal">
+          <span class="tag">LAYOUT</span>
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h4M7 13h6M16 9h1"/></svg>
+          </div>
+          <h3>多个日子，一屏看完</h3>
+          <p>考试、纪念日、项目节点可以并列显示。按剩余天数自动排序，过期项沉底，颜色随紧迫程度变化。</p>
+          <div class="mini-widget" aria-hidden="true">
+            <div class="mw-top"><span>20261206 09:41 周日</span><span>●</span></div>
+            <div class="mini-row"><span>元旦</span><em>26天</em></div>
+            <div class="mini-row"><span>项目上线</span><em>45天</em></div>
+            <div class="mini-row"><span>春节</span><em>62天</em></div>
+          </div>
+        </article>
+
+        <article class="card span-4 reveal">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+          </div>
+          <h3>顶部时间栏</h3>
+          <p>时间、日期、星期独立成行，字号与颜色都能单独调整，不和倒计时抢视线。</p>
+          <div class="clock-face" aria-hidden="true"><small>TOP CLOCK</small>2026.12.06&nbsp; 09:41:26</div>
+        </article>
+
+        <article class="card span-4 reveal">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9c0-1-.2-2-.5-2.9A7 7 0 0 1 12 3Z"/></svg>
+          </div>
+          <h3>深色 / 浅色主题</h3>
+          <p>圆角按钮、滑动条、开关与分段选择全部自绘。切换主题时，主窗口、时钟和菜单一起换装。</p>
+          <div class="theme-toggle" aria-hidden="true"><span>深色模式</span><span class="switch"></span></div>
+          <div class="swatches" aria-hidden="true">
+            <i style="background:#111a24"></i><i style="background:#4fc3f7"></i><i style="background:#8b7cff"></i><i style="background:#f06292"></i><i style="background:#ffca28"></i>
+          </div>
+        </article>
+
+        <article class="card span-4 reveal">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M12 15v2"/></svg>
+          </div>
+          <h3>锁定与虚化</h3>
+          <p>锁定后鼠标穿透，不挡桌面操作；虚化强度可调，锁标能放在时间或条目的任意一侧。</p>
+          <div class="slider-demo" aria-hidden="true">
+            <div class="slider-label"><span>锁定虚化程度</span><span>0.6</span></div>
+            <div class="slider-track"></div>
+          </div>
+        </article>
+
+        <article class="card span-6 reveal">
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4z"/><path d="m8 10 2 2-2 2M12 14h4"/></svg>
+          </div>
+          <h3>数据在你手里</h3>
+          <p>存档是本地 JSON，可开启便携模式跟随程序目录。常用数值集中在 <span class="mono">settings.ini</span>，不用改代码。</p>
+          <div class="code-snippet" aria-hidden="true"><span class="k">[appearance]</span><br><span class="k">alpha_min</span> = <span class="v">0.15</span><br><span class="k">lock_fade_min</span> = <span class="v">0.1</span><br><span class="k">[task]</span><br><span class="k">auto_delete_max_days</span> = <span class="v">3650</span></div>
+        </article>
+
+        <article class="card span-6 reveal">
+          <span class="tag">TOOLBOX</span>
+          <div class="icon-tile" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h18v11H3zM8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>
+          </div>
+          <h3>托盘、三语与随手工具</h3>
+          <p>最小化到系统托盘，右键即可新增、锁定或导出日志。内置中 / 英 / 日三语，并可一键打开 PCL2 与 Geek Uninstaller。</p>
+          <div class="chips" aria-hidden="true"><span class="hot">中文</span><span>English</span><span>日本語</span><span>PCL2</span><span>Geek Uninstaller</span></div>
+          <div class="tray-list" aria-hidden="true">
+            <div><i></i>新增倒计时</div>
+            <div><i></i>锁定窗口 / 解锁</div>
+            <div><i></i>导出日志</div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="screens" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">INTERFACE</span>
+        <h2>安静，但不简陋。</h2>
+        <p>深色玻璃、圆角控件与克制的强调色。下面是 Beta 0.9 的真实界面截图，点击标签切换查看。</p>
+      </div>
+
+      <div class="gallery-shell reveal">
+        <div class="tabs" role="tablist" aria-label="界面截图切换">
+          <button class="tab" role="tab" aria-selected="true" aria-controls="panel-settings" id="tab-settings" data-tab="settings">设置</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-task" id="tab-task" data-tab="task">任务规则</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-main" id="tab-main" data-tab="main">主窗口</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="panel-about" id="tab-about" data-tab="about">关于</button>
+        </div>
+        <div class="stage">
+          <figure class="shot-panel is-active" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
+            <img src="screenshots/v09/settings.png" width="466" height="973" loading="lazy" alt="Beta 0.9 设置窗口：深色模式、锁标位置、锁定虚化、到期自动删除等选项">
+            <figcaption>设置 · 深色模式 / 锁标位置 / 锁定虚化 / 到期自动删除</figcaption>
+          </figure>
+          <figure class="shot-panel" id="panel-task" role="tabpanel" aria-labelledby="tab-task" hidden>
+            <img src="screenshots/v09/task.png" width="796" height="1088" loading="lazy" alt="Beta 0.9 任务设置窗口：规则列表、作用条目、七种执行动作与程序名单">
+            <figcaption>任务规则 · 指定程序运行时执行隐藏 / 显示 / 锁定 / 移动 / 虚化 / 退出</figcaption>
+          </figure>
+          <figure class="shot-panel" id="panel-main" role="tabpanel" aria-labelledby="tab-main" hidden>
+            <img src="screenshots/v09/main.png" width="440" height="339" loading="lazy" alt="Beta 0.9 主窗口：顶部时间与元旦、项目上线、春节三个倒计时">
+            <figcaption>主窗口 · 顶部时间栏与多条倒计时自动排序</figcaption>
+          </figure>
+          <figure class="shot-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+            <img src="screenshots/v09/about.png" width="922" height="945" loading="lazy" alt="Beta 0.9 关于窗口：版本、更新日志、作者、爱发电与反馈群">
+            <figcaption>关于 · 更新日志、作者、爱发电与反馈入口</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">DOWNLOAD</span>
+        <h2>带走它，只需一个文件。</h2>
+        <p>免安装、无账号、不写注册表。下载后双击即可运行；Windows 与 Linux 都提供单文件版本。</p>
+      </div>
+
+      <div class="download-grid">
+        <a class="download-card primary reveal" href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/wmxgj_Beta0_9.exe">
+          <span class="os">WINDOWS · 推荐</span>
+          <h3>Windows 单文件</h3>
+          <p>Windows 7 x64 及以上。包含托盘图标、顶部时间与全部界面功能。</p>
+          <span class="file">wmxgj_Beta0_9.exe · 12.1 MB</span>
+          <span class="dl-link">下载 Windows 版 <span class="arrow">→</span></span>
+        </a>
+        <a class="download-card reveal" href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/wmxgj_Beta0_9-linux-full-x86_64">
+          <span class="os">LINUX · FULL</span>
+          <h3>完整版</h3>
+          <p>含 GTK / AppIndicator 托盘依赖，适合 Ubuntu、Kali 等桌面环境。</p>
+          <span class="file">wmxgj_Beta0_9-linux-full-x86_64 · 55.3 MB</span>
+          <span class="dl-link">下载 Linux 完整版 <span class="arrow">→</span></span>
+        </a>
+        <a class="download-card reveal" href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/wmxgj_Beta0_9-linux-lite-x86_64">
+          <span class="os">LINUX · LITE</span>
+          <h3>精简版</h3>
+          <p>使用 XEmbed 托盘，体积更小；适合不想安装额外依赖的环境。</p>
+          <span class="file">wmxgj_Beta0_9-linux-lite-x86_64 · 14.9 MB</span>
+          <span class="dl-link">下载 Linux 精简版 <span class="arrow">→</span></span>
+        </a>
+      </div>
+
+      <div class="download-meta reveal">
+        <a href="https://github.com/mcklmck214/desktop-countdown/releases/tag/v0.9" target="_blank" rel="noopener">查看完整 Release</a>
+        <a href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/SHA256SUMS.txt" target="_blank" rel="noopener">下载 SHA256SUMS.txt</a>
+        <span>Linux 包在 Ubuntu 20.04 容器中构建，兼容较老 glibc</span>
+      </div>
+
+      <div class="checksum reveal">
+        <div>
+          <h4>校验下载文件</h4>
+          <p>Windows PowerShell 中执行以下命令，与 Release 里的 SHA256SUMS.txt 对照即可。</p>
+        </div>
+        <code>Get-FileHash .\wmxgj_Beta0_9.exe -Algorithm SHA256</code>
+      </div>
+
+      <div class="steps">
+        <div class="step reveal"><b>01</b><h4>下载</h4><p>选择对应系统的单文件，放到任意目录。</p></div>
+        <div class="step reveal"><b>02</b><h4>双击运行</h4><p>无需安装。首次启动会自动生成配置与日志目录。</p></div>
+        <div class="step reveal"><b>03</b><h4>右键设置</h4><p>新增倒计时、切换主题、配置任务规则或开机自启。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow">FAQ</span>
+        <h2>你可能还想知道。</h2>
+      </div>
+      <div class="faq reveal">
+        <details>
+          <summary>需要安装吗？会写注册表吗？<span class="plus"></span></summary>
+          <div class="answer">不需要安装，默认也不写注册表。程序是单文件 exe，双击即用。只有主动开启“开机自启动”时，才会在当前用户的注册表 Run 项写入一条启动记录；关闭该选项后会自动移除。</div>
+        </details>
+        <details>
+          <summary>我的倒计时数据保存在哪里？<span class="plus"></span></summary>
+          <div class="answer">默认保存在 <code>%APPDATA%\wmxgj\.desktop_countdown.json</code>，可在设置中修改存档位置。开启便携模式后，存档会跟随程序目录，适合放在 U 盘里使用。</div>
+        </details>
+        <details>
+          <summary>程序会联网或上传数据吗？<span class="plus"></span></summary>
+          <div class="answer">不会。倒计时、任务规则和设置全部在本地完成，没有账号系统、遥测或广告。只有你主动点击 GitHub、爱发电或 QQ 群链接时才会打开浏览器。</div>
+        </details>
+        <details>
+          <summary>任务规则是怎么触发的？<span class="plus"></span></summary>
+          <div class="answer">按“指定程序是否正在运行”触发。你可以为每条规则选择作用条目，并设置隐藏、显示、锁定、解锁、移动、虚化或退出七种动作；程序全部退出后，隐藏 / 显示 / 锁定 / 解锁会自动还原。</div>
+        </details>
+        <details>
+          <summary>支持 Windows 7 和哪些 Linux 发行版？<span class="plus"></span></summary>
+          <div class="answer">Windows 7 x64 已实测通过，Windows 8.1 / 10 / 11 正常。Linux 提供 Ubuntu 24.04、Kali 打包版；NOI Linux 20.04 建议直接源码运行。</div>
+        </details>
+        <details>
+          <summary>如何确认下载的文件没有被篡改？<span class="plus"></span></summary>
+          <div class="answer">在 <a href="https://github.com/mcklmck214/desktop-countdown/releases/tag/v0.9" target="_blank" rel="noopener">v0.9 Release</a> 下载 <code>SHA256SUMS.txt</code>，用 PowerShell 的 <code>Get-FileHash</code> 或 Linux 的 <code>sha256sum -c</code> 对照校验值即可。</div>
+        </details>
+        <details>
+          <summary>可以商用或二次修改吗？<span class="plus"></span></summary>
+          <div class="answer">项目使用 MIT 许可证，可自由使用、修改与分发，保留版权声明即可。内置的 PCL2 与 Geek Uninstaller 属于第三方软件，版权归各自作者。</div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-cta">
+      <div>
+        <h2>让下一个重要的日子，<br>提前住在桌面上。</h2>
+        <p>Beta 0.9 · Windows / Linux · 免费且开源</p>
+      </div>
+      <a class="btn btn-primary" href="https://github.com/mcklmck214/desktop-countdown/releases/download/v0.9/wmxgj_Beta0_9.exe">立即下载 <span class="arrow">→</span></a>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/mcklmck214/desktop-countdown" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://space.bilibili.com/2061499488" target="_blank" rel="noopener">Bilibili</a>
+      <a href="https://ifdian.net/a/wmxgj" target="_blank" rel="noopener">爱发电</a>
+      <a href="https://qm.qq.com/q/livvSfQFfG" target="_blank" rel="noopener">反馈群</a>
+      <a href="https://qm.qq.com/q/1Q95hMYAxG" target="_blank" rel="noopener">交流群</a>
+      <a href="https://github.com/mcklmck214/desktop-countdown/blob/main/README.en.md" target="_blank" rel="noopener">English README</a>
+      <a href="https://github.com/mcklmck214/desktop-countdown/blob/main/README.ja.md" target="_blank" rel="noopener">日本語 README</a>
+    </div>
+    <div class="footer-bottom">
+      <span class="brand-mini"><img src="assets/icon.png" alt="" width="20" height="20"> 无名小工具 · 四天不晚</span>
+      <span>© 2026 四天不晚 · MIT License · Made with Python + tkinter</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var nav = document.getElementById("nav");
+  var onScroll = function () {
+    if (window.scrollY > 8) nav.classList.add("scrolled");
+    else nav.classList.remove("scrolled");
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var panels = Array.prototype.slice.call(document.querySelectorAll(".shot-panel"));
+  var activate = function (name) {
+    tabs.forEach(function (tab) {
+      var on = tab.getAttribute("data-tab") === name;
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    panels.forEach(function (panel) {
+      var on = panel.id === "panel-" + name;
+      panel.classList.toggle("is-active", on);
+      if (on) panel.removeAttribute("hidden");
+      else panel.setAttribute("hidden", "");
+    });
+  };
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      activate(tab.getAttribute("data-tab"));
+    });
+    tab.addEventListener("keydown", function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      var index = tabs.indexOf(tab);
+      var next = event.key === "ArrowRight" ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+      tabs[next].focus();
+      activate(tabs[next].getAttribute("data-tab"));
+    });
+  });
+
+  var reveals = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if (!("IntersectionObserver" in window)) {
+    reveals.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("in");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  reveals.forEach(function (el) { observer.observe(el); });
+})();
+</script>
+</body>
+</html>
