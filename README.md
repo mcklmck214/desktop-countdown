@@ -104,7 +104,7 @@ NOI Linux（Ubuntu 20.04 内核，只能用 `python3 wmxgj_Beta0_8.py` 源码运
 
 ![NOI Linux](docs/screenshots/linux-noi.png)
 
-Linux 下没有 `-transparentcolor` 抠底，窗口以半透明深色底板呈现。打包版分两种：**full**（约 123 MB）内置 GTK 托盘依赖，托盘经 `libayatana-appindicator` 正常工作；**lite**（约 22 MB）剔除 GTK，托盘改走 XEmbed 后端，该后端不支持中文托盘提示词，启动托盘时会失败并自动降级为快捷键操作，其余功能不受影响。源码运行需自行 `pip install pystray pillow`，缺失会提示「无法启用系统托盘」，其余功能正常。
+Linux 下没有 `-transparentcolor` 抠底，窗口以半透明深色底板呈现。打包版分两种：**full** 内置 GTK 托盘依赖，托盘经 `libayatana-appindicator` 正常工作；**lite** 剔除 GTK，托盘改走 XEmbed 后端，非拉丁托盘标题会自动改用英文名以保证托盘启动，若托盘仍不可用则降级为快捷键操作，其余功能不受影响。源码运行需自行 `pip install pystray pillow`，缺失会提示「无法启用系统托盘」，其余功能正常。
 
 ## 系统兼容性
 
@@ -139,7 +139,7 @@ python wmxgj_Beta0_8.py
 - 依赖 `tkinter`（标准库）、`pystray`、`Pillow`（托盘图标；缺失时自动降级为快捷键操作）
 - 启动后不会出现任务栏图标，一切从**系统托盘**开始；托盘不可见时按 `Ctrl+Shift+L` 切换锁定、`Ctrl+Shift+N` 新增倒计时（Linux lite 版托盘不可用时会自动启用这两个快捷键）
 - Linux 下可在设置中切换“Linux 极简模式”：半透明，或纯色底板（不使用透明，适合无合成器的桌面）
-- Linux 打包版：Releases 提供 **full**（含 GTK 托盘依赖，约 123 MB）与 **lite**（精简版，托盘不可用自动降级，约 22 MB）两种，`chmod +x` 后直接运行（Kali / Ubuntu 24.04 已验证）
+- Linux 打包版：Releases 提供 **full**（含 GTK 托盘依赖）与 **lite**（XEmbed 托盘，体积更小）两种，`chmod +x` 后直接运行（Kali / Ubuntu 24.04 已验证）
 
 ## 文件结构
 

@@ -78,7 +78,7 @@ NOI Linux (Ubuntu 20.04 kernel; source run only with `python3 wmxgj_Beta0_8.py`)
 
 ![NOI Linux](docs/screenshots/linux-noi.png)
 
-On Linux there is no `-transparentcolor` keying; the window is shown with a translucent dark plate. Packaged builds come in two variants: **full** (about 123 MB) bundles GTK tray dependencies and works via `libayatana-appindicator`; **lite** (about 22 MB) drops GTK and uses the XEmbed backend, which cannot handle non-Latin tray titles, so the tray fails to start and the app falls back to keyboard shortcuts while everything else keeps working. Running from source requires `pip install pystray pillow`; if missing, the app reports “system tray unavailable” and everything else works normally.
+On Linux there is no `-transparentcolor` keying; the window is shown with a translucent dark plate. Packaged builds come in two variants: **full** bundles GTK tray dependencies and works via `libayatana-appindicator`; **lite** drops GTK and uses the XEmbed backend, which automatically switches a non-Latin tray title to English so the tray still starts, and falls back to keyboard shortcuts if the tray is unavailable; everything else keeps working. Running from source requires `pip install pystray pillow`; if missing, the app reports “system tray unavailable” and everything else works normally.
 
 ## System compatibility
 
@@ -113,7 +113,7 @@ python wmxgj_Beta0_8.py
 - Requires `tkinter` (standard library), `pystray`, `Pillow` (tray icon; if missing, the app falls back to keyboard shortcuts)
 - No taskbar icon appears after launch; everything starts from the **system tray**. If the tray is not visible, press `Ctrl+Shift+L` to toggle lock or `Ctrl+Shift+N` to add a countdown (both shortcuts are enabled automatically on Linux lite builds without a tray)
 - On Linux, settings offers a "Linux simple mode": semi-transparent, or a solid plate (no transparency, for desktops without a compositor)
-- Linux packaged builds: Releases provides **full** (with GTK tray dependencies, about 123 MB) and **lite** (tray unavailable, automatic fallback, about 22 MB); `chmod +x` and run directly (verified on Kali / Ubuntu 24.04)
+- Linux packaged builds: Releases provides **full** (with GTK tray dependencies) and **lite** (XEmbed tray, smaller); `chmod +x` and run directly (verified on Kali / Ubuntu 24.04)
 
 ## Project layout
 

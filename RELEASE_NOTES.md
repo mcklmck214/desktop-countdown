@@ -37,6 +37,7 @@
 ## 下载
 
 - `wmxgj_Beta0_8.exe` — Windows 单文件
-- `wmxgj_Beta0_8-linux-x86_64` — Linux 64 位单文件
+- `wmxgj_Beta0_8-linux-full-x86_64` — Linux 完整版（含 GTK / AppIndicator 托盘依赖）
+- `wmxgj_Beta0_8-linux-lite-x86_64` — Linux 精简版（XEmbed 托盘，体积小）
 
 > Linux 包在 Ubuntu 20.04 容器中构建，以兼容较老的 glibc。

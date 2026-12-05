@@ -59,11 +59,27 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements.txt pyinstaller
 
-      - name: Build
+      - name: Build lite
         run: |
           python3 -m PyInstaller --noconfirm --clean --onefile --windowed \
-            --name wmxgj_Beta0_8-linux-x86_64 \
+            --name wmxgj_Beta0_8-linux-lite-x86_64 \
             --hidden-import pystray._xorg \
+            --add-data "lang.json:." \
+            --add-data "image.png:." \
+            wmxgj_Beta0_8.py
+
+      - name: Install GTK tray dependencies
+        run: |
+          apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 libayatana-appindicator3-1
+
+      - name: Build full
+        run: |
+          python3 -m PyInstaller --noconfirm --clean --onefile --windowed \
+            --name wmxgj_Beta0_8-linux-full-x86_64 \
+            --hidden-import pystray._appindicator \
+            --hidden-import pystray._xorg \
+            --hidden-import gi.repository.Gtk \
+            --hidden-import gi.repository.AyatanaAppIndicator3 \
             --add-data "lang.json:." \
             --add-data "image.png:." \
             wmxgj_Beta0_8.py

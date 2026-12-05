@@ -78,7 +78,7 @@ NOI Linux（Ubuntu 20.04 カーネル。`python3 wmxgj_Beta0_8.py` でのソー�
 
 ![NOI Linux](docs/screenshots/linux-noi.png)
 
-Linux では `-transparentcolor` による背景抜きができないため、半透明の暗いプレートで表示されます。パッケージ版は 2 種類：**full**（約 123 MB）は GTK トレイ依存を内蔵し `libayatana-appindicator` 経由で動作、**lite**（約 22 MB）は GTK を省き XEmbed バックエンドを使用します。このバックエンドは非ラテン文字のトレイタイトルを扱えないため、トレイ起動に失敗してキーボードショートカットへ自動的に切り替わりますが、その他の機能は正常です。ソース実行には `pip install pystray pillow` が必要で、未導入の場合は「システムトレイを有効化できません」と表示され、それ以外は正常に動作します。
+Linux では `-transparentcolor` による背景抜きができないため、半透明の暗いプレートで表示されます。パッケージ版は 2 種類：**full** は GTK トレイ依存を内蔵し `libayatana-appindicator` 経由で動作、**lite** は GTK を省き XEmbed バックエンドを使用します。非ラテン文字のトレイタイトルは自動的に英語名へ切り替えてトレイ起動を維持し、トレイが使えない場合はキーボードショートカットへ自動的に切り替わります。ソース実行には `pip install pystray pillow` が必要で、未導入の場合は「システムトレイを有効化できません」と表示され、それ以外は正常に動作します。
 
 ## システム互換性
 
@@ -113,7 +113,7 @@ python wmxgj_Beta0_8.py
 - `tkinter`（標準ライブラリ）、`pystray`、`Pillow`（トレイアイコン。未導入時はキーボードショートカットへ自動フォールバック）が必要
 - 起動後はタスクバーアイコンが表示されず、すべて**システムトレイ**から操作します。トレイが見えない場合は `Ctrl+Shift+L` でロック切替、`Ctrl+Shift+N` で新規追加（トレイなしの Linux lite 版では自動的に有効）
 - Linux では設定で「Linux 簡易モード」を選択できます：半透明、または単色パネル（コンポジタなしのデスクトップ向け）
-- Linux パッケージ版：Releases で **full**（GTK トレイ依存込み、約 123 MB）と **lite**（トレイ不可・自動フォールバック、約 22 MB）を提供。`chmod +x` でそのまま実行可能（Kali / Ubuntu 24.04 で検証済み）
+- Linux パッケージ版：Releases で **full**（GTK トレイ依存込み）と **lite**（XEmbed トレイ、軽量）を提供。`chmod +x` でそのまま実行可能（Kali / Ubuntu 24.04 で検証済み）
 
 ## ファイル構成
 
