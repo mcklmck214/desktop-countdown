@@ -101,6 +101,14 @@ jobs:
         with:
           path: artifacts
 
+      - name: Remove legacy single Linux asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" --json assets --jq '.assets[].name' 2>/dev/null \
+            | grep -E 'linux-x86_64$' \
+            | while read -r name; do gh release delete-asset "${GITHUB_REF_NAME}" "$name" -y; done || true
+
       - uses: softprops/action-gh-release@v2
         with:
           body_path: RELEASE_NOTES.md
